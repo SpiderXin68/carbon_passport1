@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>扫描二维码｜衣循码</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="container narrow">
+    <nav class="top-nav">
+      <a class="secondary-button" href="{{ url_for('index') }}">← 返回选择衣服</a>
+      <a class="secondary-button" href="{{ url_for('carbon_rules') }}">了解计算规则</a>
+    </nav>
+
+    <section class="hero">
+      <p class="eyebrow">QR Scanner</p>
+      <h1>扫描二维码 / 输入衣服 ID</h1>
+      <p class="lead">扫描吊牌二维码或输入衣服 ID，即可打开对应的低碳护照与详细信息。摄像头扫描依赖浏览器 BarcodeDetector 能力；不支持时可直接使用下方输入框。</p>
+      <form class="lookup-form" action="{{ url_for('lookup') }}" method="get">
+        <label for="manualProductId">衣服 ID</label>
+        <div class="lookup-row">
+          <input id="manualProductId" name="product_id" value="SRS-POLO-0001" aria-label="衣服 ID">
+          <button type="submit">获取衣服详细信息</button>
+        </div>
+        <p class="muted small">Demo 默认 ID：SRS-POLO-0001。也可输入 SRS-TEE-0002、SRS-NONIRON-0003、SRS-LONGSLEEVE-0004。</p>
+      </form>
+    </section>
+
+    <section class="section scan-grid">
+      <div>
+        <p class="eyebrow">Camera</p>
+        <h2>摄像头扫码</h2>
+        <p class="muted">点击“启动摄像头”后，将二维码放入画面。识别到产品 ID 或低碳护照链接后会自动跳转。</p>
+        <div class="card-actions">
+          <button id="startScan" type="button">启动摄像头</button>
+          <button id="stopScan" class="secondary-button" type="button">停止</button>
+        </div>
+        <p id="scanStatus" class="result">等待启动摄像头。</p>
+      </div>
+      <video id="scanVideo" class="scanner-video" muted playsinline></video>
+    </section>
+
+    <section class="section">
+      <p class="eyebrow">Demo QR Codes</p>
+      <h2>测试用二维码</h2>
+      <p class="muted">可用手机打开本页，再用电脑摄像头扫描；也可以直接点击“直接打开”。</p>
+      <div class="grid qr-demo-grid">
+        {% for p in products %}
+        <article class="card qr-demo-card">
+          <img src="{{ url_for('static', filename='qrcodes/' ~ p.id ~ '.png') }}" alt="{{ p.name }}二维码">
+          <div>
+            <strong>{{ p.name }}</strong>
+            <p class="muted small">{{ p.id }}</p>
+            <a class="secondary-button" href="{{ url_for('passport', product_id=p.id) }}">直接打开</a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const video = document.getElementById('scanVideo');
+    const statusBox = document.getElementById('scanStatus');
+    const startBtn = document.getElementById('startScan');
+    const stopBtn = document.getElementById('stopScan');
+    let stream = null;
+    let timer = null;
+
+    function goFromCode(raw) {
+      const code = String(raw || '').trim();
+      if (!code) return;
+      statusBox.textContent = '识别结果：' + code;
+      const match = code.match(/\/passport\/([^/?#]+)/);
+      if (match) {
+        window.location.href = '/passport/' + encodeURIComponent(match[1]);
+        return;
+      }
+      if (/^SRS-[A-Z0-9-]+$/i.test(code)) {
+        window.location.href = '/passport/' + encodeURIComponent(code.toUpperCase());
+        return;
+      }
+      try {
+        const url = new URL(code);
+        const parts = url.pathname.split('/passport/');
+        if (parts.length > 1) {
+          window.location.href = '/passport/' + encodeURIComponent(parts[1].split('/')[0]);
+        }
+      } catch (e) {}
+    }
+
+    async function startScanning() {
+      if (!('BarcodeDetector' in window)) {
+        statusBox.textContent = '当前浏览器不支持 BarcodeDetector 摄像头扫码。请使用 Chrome/Edge，或直接输入 Demo ID。';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = stream;
+        await video.play();
+        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+        statusBox.textContent = '正在扫描二维码……';
+        timer = window.setInterval(async () => {
+          if (video.readyState < 2) return;
+          const codes = await detector.detect(video).catch(() => []);
+          if (codes.length) goFromCode(codes[0].rawValue);
+        }, 600);
+      } catch (err) {
+        statusBox.textContent = '无法启动摄像头：' + err.message;
+      }
+    }
+
+    function stopScanning() {
+      if (timer) window.clearInterval(timer);
+      timer = null;
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = null;
+      statusBox.textContent = '摄像头已停止。';
+    }
+
+    startBtn.addEventListener('click', startScanning);
+    stopBtn.addEventListener('click', stopScanning);
+  </script>
+</body>
+</html>

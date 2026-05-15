@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ product.name }}｜低碳护照</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="container">
+    <nav class="top-nav">
+      <a class="secondary-button" href="{{ url_for('index') }}">← 返回选择衣服</a>
+      <a class="secondary-button" href="{{ url_for('scan') }}">扫描二维码 / 输入 ID</a>
+      <a class="secondary-button" href="{{ url_for('carbon_rules') }}">了解碳排放计算规则</a>
+    </nav>
+    <section class="hero passport-hero passport-hero-grid">
+      <div>
+        <p class="eyebrow">十如仕低碳护照</p>
+        <h1>{{ product.name }}</h1>
+        <p class="lead">{{ product.story }}</p>
+      </div>
+      <div class="passport-product-visual product-image-wrap">
+        <img class="product-image primary-image" src="{{ url_for('static', filename=product.image_main) }}" alt="{{ product.name }}">
+        <img class="product-image hover-image" src="{{ url_for('static', filename=product.image_hover) }}" alt="{{ product.name }}细节图">
+      </div>
+      <div class="passport-summary">
+      <div class="summary-grid">
+        <div><span>产品编号</span><strong>{{ product.id }}</strong></div>
+        <div><span>面料</span><strong>{{ product.material }}</strong></div>
+        <div><span>生产批次</span><strong>{{ product.batch_no }}</strong></div>
+        <div><span>当前积分</span><strong id="pointsTotal">{{ points_total }}</strong></div>
+      </div>
+      <p class="tagline">低碳标签：{{ product.low_carbon_tags }}</p>
+      </div>
+    </section>
+
+    <section class="section two-col">
+      <div>
+        <p class="eyebrow">01 / Lifecycle</p>
+        <h2>这件产品的一生</h2>
+        <p class="muted">以下为 demo 数据。正式落地时可替换为企业真实批次数据和第三方核算因子。</p>
+      </div>
+      <div class="timeline">
+        {% for node in nodes %}
+        <div class="timeline-item">
+          <div class="dot">{{ node.step_order }}</div>
+          <div class="timeline-content">
+            <h3>{{ node.node_name }} <span>{{ node.location }}</span></h3>
+            <p>{{ node.process }}</p>
+            <p class="green">{{ node.low_carbon_highlight }}</p>
+            <p class="muted">碳排估算：{{ '%.2f'|format(node.carbon_kg) }} kgCO₂e</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="section">
+      <p class="eyebrow">02 / Carbon Book</p>
+      <h2>生命周期碳足迹账本</h2>
+      <p class="big-number">{{ '%.2f'|format(total_carbon) }} <span>kgCO₂e / 件</span></p>
+      <div class="bars">
+        {% for stage in carbon_stages %}
+        <div class="bar-row">
+          <div class="bar-label">
+            <strong>{{ stage.stage_name }}</strong>
+            <span>{{ '%.2f'|format(stage.carbon_kg) }} kgCO₂e</span>
+          </div>
+          <div class="bar-track">
+            {% if stage.carbon_kg >= 0 %}
+            <div class="bar-fill" style="width: {{ stage.percent }}%;"></div>
+            {% else %}
+            <div class="bar-fill negative" style="width: 18%;"></div>
+            {% endif %}
+          </div>
+          <p class="muted small">{{ stage.description }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="section carbon-rule-preview">
+      <p class="eyebrow">Carbon Method</p>
+      <h2>碳排放估算规则</h2>
+      <p class="muted">本 Demo 采用“分阶段加总 + 回收抵扣”的参数化估算模型，便于将来替换为企业真实生产数据或第三方核算因子。</p>
+      <div class="formula-box"><strong>单件产品总碳足迹</strong> = 原料阶段 + 纺纱/织造/针织 + 染整制衣 + 包装运输 + 使用阶段 − 回收抵扣</div>
+      <details>
+        <summary>展开查看当前 Demo 的计算说明</summary>
+        <ul>
+          <li>生产端数据来自 demo 表 <code>carbon_stages</code>，每个阶段存储 kgCO₂e / 件的估算值。</li>
+          <li>使用阶段由洗涤频率、水温、干燥方式、预计穿着年限计算。</li>
+          <li>低碳洗护助手使用的公式为：（洗涤系数 + 干燥系数 + 熨烫系数）× 年洗涤次数 × 使用年限。</li>
+          <li>正式落地时，示例系数应替换为企业能源、用水、物流、工艺数据以及第三方排放因子。</li>
+        </ul>
+      </details>
+      <a class="secondary-button" href="{{ url_for('carbon_rules') }}">查看完整计算规则</a>
+    </section>
+
+    <section class="section two-col">
+      <div>
+        <p class="eyebrow">03 / AI Care Assistant</p>
+        <h2>低碳洗护助手</h2>
+        <p class="muted">系统负责参数化计算，AI/规则模块负责把结果转化为消费者可理解的建议。</p>
+      </div>
+      <form id="careForm" class="card form-card">
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <input type="hidden" name="user_id" value="1">
+
+        <label>洗涤频率
+          <select name="wash_frequency">
+            <option value="weekly">每周一次</option>
+            <option value="twice_month" selected>每月两次</option>
+            <option value="monthly">每月一次</option>
+            <option value="after_each_wear">每次穿后都洗</option>
+          </select>
+        </label>
+
+        <label>水温
+          <select name="water_temp">
+            <option value="cold" selected>冷水 / 30℃ 以下</option>
+            <option value="warm">温水</option>
+            <option value="hot">热水</option>
+          </select>
+        </label>
+
+        <label>干燥方式
+          <select name="drying_method">
+            <option value="air" selected>自然晾晒</option>
+            <option value="spin">低速脱水后晾晒</option>
+            <option value="dryer">烘干机</option>
+          </select>
+        </label>
+
+        <label>预计穿着年限
+          <input name="years_used" type="number" min="1" max="10" step="0.5" value="3">
+        </label>
+
+        <button type="submit">生成我的低碳洗护建议</button>
+        <div id="careResult" class="result hidden"></div>
+      </form>
+    </section>
+
+    <section class="section">
+      <p class="eyebrow">04 / Recycling</p>
+      <h2>旧衣回收与积分</h2>
+      <div class="grid recycle-grid">
+        {% for option in recycle_options %}
+        <article class="card recycle-card">
+          <h3>{{ option.title }}</h3>
+          <p>{{ option.description }}</p>
+          <p class="points">+{{ option.points }} 积分</p>
+          <button data-method="{{ option.method_code }}" class="recycle-btn">预约回收</button>
+        </article>
+        {% endfor %}
+      </div>
+      <div id="recycleResult" class="result hidden"></div>
+    </section>
+
+    <section class="section">
+      <p class="eyebrow">05 / Rewards Store</p>
+      <h2>积分兑换奖品</h2>
+      <p class="muted">用户可将扫码、洗护问答、旧衣回收获得的积分兑换为棉袜、折扣券、维修服务等权益，形成“低碳行为—积分激励—复购转化”的闭环。</p>
+      <div class="grid reward-grid">
+        {% for item in reward_items %}
+        <article class="card reward-card">
+          <p class="tag">{{ '实物奖品' if item.item_type == 'physical' else '电子券' }}</p>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.description }}</p>
+          <p class="points">{{ item.points_required }} 积分</p>
+          <p class="muted small">库存：{{ item.stock }}</p>
+          <button data-item="{{ item.item_code }}" class="redeem-btn">立即兑换</button>
+        </article>
+        {% endfor %}
+      </div>
+      <div id="redeemResult" class="result hidden"></div>
+    </section>
+  </main>
+
+  <script>
+    const careForm = document.getElementById('careForm');
+    const careResult = document.getElementById('careResult');
+    const recycleResult = document.getElementById('recycleResult');
+    const redeemResult = document.getElementById('redeemResult');
+    const pointsTotal = document.getElementById('pointsTotal');
+
+    function formToJson(form) {
+      return Object.fromEntries(new FormData(form).entries());
+    }
+
+    careForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = formToJson(careForm);
+      const res = await fetch('/api/care-advice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      pointsTotal.textContent = data.points_total;
+      careResult.classList.remove('hidden');
+      careResult.innerHTML = `
+        <h3>你的低碳洗护方案</h3>
+        <p>预计使用阶段碳排：<strong>${data.estimated_use_carbon}</strong> kgCO₂e</p>
+        <p>相对基准场景预计减少：<strong>${data.estimated_saving}</strong> kgCO₂e</p>
+        <p>本次获得：<strong>+${data.points_awarded}</strong> 积分</p>
+        <ul>${data.advice.map(item => `<li>${item}</li>`).join('')}</ul>
+      `;
+    });
+
+    document.querySelectorAll('.recycle-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const payload = {
+          product_id: '{{ product.id }}',
+          user_id: 1,
+          method_code: btn.dataset.method
+        };
+        const res = await fetch('/api/recycle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        pointsTotal.textContent = data.points_total;
+        recycleResult.classList.remove('hidden');
+        recycleResult.innerHTML = `
+          <h3>回收预约成功</h3>
+          <p>方式：<strong>${data.method_title}</strong></p>
+          <p>状态：${data.status}</p>
+          <p>环保证书编号：<strong>${data.certificate_no}</strong></p>
+          <p>本次获得：<strong>+${data.points_awarded}</strong> 积分</p>
+        `;
+        recycleResult.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+
+
+    document.querySelectorAll('.redeem-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const payload = {
+          user_id: 1,
+          item_code: btn.dataset.item
+        };
+        const res = await fetch('/api/redeem', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        redeemResult.classList.remove('hidden');
+        if (!res.ok) {
+          redeemResult.innerHTML = `
+            <h3>兑换未成功</h3>
+            <p>${data.message || '请稍后再试'}</p>
+            ${data.points_total !== undefined ? `<p>当前积分：<strong>${data.points_total}</strong>，所需积分：<strong>${data.points_required}</strong></p>` : ''}
+          `;
+          redeemResult.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        pointsTotal.textContent = data.points_total;
+        redeemResult.innerHTML = `
+          <h3>兑换成功</h3>
+          <p>奖品：<strong>${data.item_title}</strong></p>
+          <p>消耗积分：<strong>${data.points_spent}</strong></p>
+          <p>兑换后剩余积分：<strong>${data.points_total}</strong></p>
+          <p>兑换码：<strong>${data.redeem_code}</strong></p>
+          <p>请在门店、小程序或活动现场出示该兑换码核销。</p>
+        `;
+        redeemResult.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+  </script>
+</body>
+</html>

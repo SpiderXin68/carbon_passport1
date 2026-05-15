@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>碳排放计算规则｜衣循码</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="container narrow">
+    <nav class="top-nav">
+      <a class="secondary-button" href="{{ url_for('index') }}">← 返回选择衣服</a>
+      <a class="secondary-button" href="{{ url_for('scan') }}">扫描二维码 / 输入 ID</a>
+    </nav>
+
+    <section class="hero">
+      <p class="eyebrow">Carbon Calculation</p>
+      <h1>碳排放估算规则说明</h1>
+      <p class="lead">本页用于向用户解释“衣循码”如何估算一件衣服的生命周期碳足迹。当前数值为参赛 Demo 示例，不是第三方认证碳标签。</p>
+    </section>
+
+    <section class="section">
+      <h2>1. 总体公式</h2>
+      <div class="formula-box"><strong>单件衣服总碳足迹</strong> = 原料阶段 + 纺纱/织造/针织 + 染整制衣 + 包装运输 + 使用阶段 − 回收抵扣</div>
+      <p class="muted">单位统一为 kgCO₂e / 件，即每件产品对应的二氧化碳当量。</p>
+    </section>
+
+    <section class="section">
+      <h2>2. 生产阶段如何估算</h2>
+      <div class="rule-table">
+        <div><strong>原料阶段</strong><span>棉花种植、采摘、原料准备等。</span></div>
+        <div><strong>纺纱/织造/针织</strong><span>纱线、面料生产过程中的用电与设备运行。</span></div>
+        <div><strong>染整制衣</strong><span>染色、后整理、裁剪、缝制、检验等。</span></div>
+        <div><strong>包装运输</strong><span>包装材料、仓储和物流配送。</span></div>
+        <div><strong>回收抵扣</strong><span>旧衣回收、转赠、再生利用带来的示例抵扣。</span></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>3. 使用阶段如何估算</h2>
+      <div class="formula-box">使用阶段碳排 =（洗涤系数 + 干燥系数 + 熨烫系数）× 年洗涤次数 × 使用年限</div>
+      <ul>
+        <li>洗涤频率：每周一次、每月两次、每月一次、每次穿后都洗。</li>
+        <li>水温：冷水、温水、热水。水温越高，加热用能越高。</li>
+        <li>干燥方式：自然晾晒、低速脱水后晾晒、烘干机。烘干机通常能耗最高。</li>
+        <li>穿着年限：使用时间越长，单次穿着分摊的环境影响越低。</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>4. 数据分级</h2>
+      <p><strong>A 级：</strong>企业真实批次数据，如用电量、蒸汽、水耗、染化料、物流距离。</p>
+      <p><strong>B 级：</strong>同工艺或同批次平均数据。</p>
+      <p><strong>C 级：</strong>行业估算或 Demo 示例系数，用于原型验证。</p>
+      <p class="muted">当前 Demo 使用 C 级示例数据。正式落地时，应优先替换为 A 级或 B 级数据，并由专业方法进行核算。</p>
+    </section>
+  </main>
+</body>
+</html>

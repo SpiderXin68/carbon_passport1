@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>衣循码 Demo 产品列表</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">低碳护照 Demo</p>
+      <h1>衣循码：一衣一码服饰低碳护照</h1>
+      <p class="lead">选择一件 demo 产品，进入扫码后的消费者页面。鼠标悬停在图片上，可查看对应的细节图。</p>
+      <div class="hero-actions">
+        <a class="button" href="{{ url_for('scan') }}">扫描二维码获取衣服详细信息</a>
+        <a class="secondary-button" href="{{ url_for('carbon_rules') }}">了解碳排放计算规则</a>
+      </div>
+      <form class="lookup-form" action="{{ url_for('lookup') }}" method="get">
+        <label for="productIdLookup">输入衣服 ID 获取详细信息</label>
+        <div class="lookup-row">
+          <input id="productIdLookup" name="product_id" value="SRS-POLO-0001" aria-label="衣服 ID">
+          <button type="submit">查询</button>
+        </div>
+        <p class="muted small">可试用：SRS-POLO-0001、SRS-TEE-0002、SRS-NONIRON-0003、SRS-LONGSLEEVE-0004</p>
+      </form>
+    </section>
+
+    <section class="grid product-grid">
+      {% for p in products %}
+      <article class="card product-card">
+        <a class="product-image-link" href="{{ url_for('passport', product_id=p.id) }}" aria-label="打开{{ p.name }}低碳护照">
+          <div class="product-image-wrap">
+            <img class="product-image primary-image" src="{{ url_for('static', filename=p.image_main) }}" alt="{{ p.name }}">
+            <img class="product-image hover-image" src="{{ url_for('static', filename=p.image_hover) }}" alt="{{ p.name }}细节图">
+          </div>
+        </a>
+        <div class="product-card-body">
+          <p class="tag">{{ p.category }}</p>
+          <h2>{{ p.name }}</h2>
+          <p>{{ p.material }} · {{ p.color }} · {{ p.size }}</p>
+          <p class="muted">{{ p.low_carbon_tags }}</p>
+          <div class="card-actions">
+            <a class="button" href="{{ url_for('passport', product_id=p.id) }}">打开低碳护照</a>
+            <a class="secondary-button" href="{{ url_for('scan') }}">扫码查看</a>
+          </div>
+          <div class="qr-mini"><img src="{{ url_for('static', filename='qrcodes/' ~ p.id ~ '.png') }}" alt="{{ p.name }}二维码"><span>Demo 二维码</span></div>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+  </main>
+</body>
+</html>
